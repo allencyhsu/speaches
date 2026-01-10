@@ -8,10 +8,7 @@ from speaches.ui.tabs.tts import create_tts_tab
 # NOTE: `gr.Request` seems to be passed in as the last positional (not keyword) argument
 
 
-def create_gradio_demo(config: Config) -> gr.Blocks:
-    with gr.Blocks(
-        title="Speaches Playground",
-        head="""
+API_KEY_SCRIPT = """
 <script>
     const API_KEY_STORAGE_KEY = 'speaches_api_key';
 
@@ -32,8 +29,12 @@ def create_gradio_demo(config: Config) -> gr.Blocks:
         }
     }
 </script>
-""",
-    ) as demo:
+"""
+
+
+def create_gradio_demo(config: Config) -> gr.Blocks:
+    with gr.Blocks(title="Speaches Playground") as demo:
+        gr.HTML(API_KEY_SCRIPT)
         gr.Markdown("# Speaches Playground")
         gr.Markdown(
             "### Consider supporting the project by starring the [speaches-ai/speaches repository on GitHub](https://github.com/speaches-ai/speaches)."
