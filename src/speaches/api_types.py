@@ -1,8 +1,12 @@
-from typing import Literal
+from __future__ import annotations
+
+from typing import Literal, TypeAlias
 
 from pydantic import BaseModel, ConfigDict, Field
 
-ModelTask = Literal["automatic-speech-recognition", "text-to-speech", "speaker-embedding", "voice-activity-detection"]
+ModelTask: TypeAlias = Literal[
+    "automatic-speech-recognition", "text-to-speech", "speaker-embedding", "voice-activity-detection"
+]
 
 # https://platform.openai.com/docs/api-reference/audio/createSpeech#audio-createspeech-response_format
 DEFAULT_SPEECH_RESPONSE_FORMAT = "mp3"
@@ -12,7 +16,7 @@ DEFAULT_SPEECH_RESPONSE_FORMAT = "mp3"
 OPENAI_SUPPORTED_SPEECH_VOICE_NAMES = ("alloy", "ash", "ballad", "coral", "echo", "sage", "shimmer", "verse")
 
 # https://platform.openai.com/docs/guides/text-to-speech/supported-output-formats
-type SpeechResponseFormat = Literal["pcm", "mp3", "wav", "flac", "opus", "aac"]
+SpeechResponseFormat: TypeAlias = Literal["pcm", "mp3", "wav", "flac", "opus", "aac"]
 SUPPORTED_SPEECH_RESPONSE_FORMATS = ("pcm", "mp3", "wav", "flac", "opus", "aac")
 
 MIN_SPEECH_SAMPLE_RATE = 8000

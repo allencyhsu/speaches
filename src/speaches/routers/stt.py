@@ -1,7 +1,9 @@
+from __future__ import annotations
+
 import asyncio
 from collections.abc import Generator
 import logging
-from typing import Annotated, Literal
+from typing import Annotated, Literal, TypeAlias
 
 from fastapi import (
     APIRouter,
@@ -38,7 +40,7 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["automatic-speech-recognition"])
 
-type ResponseFormat = Literal["text", "json", "verbose_json", "srt", "vtt"]
+ResponseFormat: TypeAlias = Literal["text", "json", "verbose_json", "srt", "vtt"]
 RESPONSE_FORMATS = ("text", "json", "verbose_json", "srt", "vtt")
 
 # https://platform.openai.com/docs/api-reference/audio/createTranscription#audio-createtranscription-response_format

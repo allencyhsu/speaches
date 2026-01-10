@@ -1,6 +1,9 @@
+from __future__ import annotations
+
 from collections.abc import Callable, Generator
 import functools
 import logging
+from typing import TypeVar
 
 from opentelemetry import metrics, trace
 from opentelemetry._logs import set_logger_provider
@@ -14,11 +17,15 @@ from opentelemetry.sdk.metrics.export import PeriodicExportingMetricReader
 from opentelemetry.sdk.resources import SERVICE_NAME, Resource
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
+from typing_extensions import ParamSpec
+
+P = ParamSpec("P")
+T = TypeVar("T")
 
 logger = logging.getLogger(__name__)
 
 
-def traced[**P, T](
+def traced(
     span_name: str | None = None,
 ) -> Callable[[Callable[P, T]], Callable[P, T]]:
     def decorator(func: Callable[P, T]) -> Callable[P, T]:
@@ -39,7 +46,7 @@ def traced[**P, T](
     return decorator
 
 
-def traced_generator[**P, T](
+def traced_generator(
     span_name: str | None = None,
 ) -> Callable[[Callable[P, Generator[T]]], Callable[P, Generator[T]]]:
     def decorator(func: Callable[P, Generator[T]]) -> Callable[P, Generator[T]]:

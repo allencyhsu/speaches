@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import base64
 from collections.abc import Generator
 import io
@@ -5,10 +7,11 @@ import logging
 import queue as queue_module
 import subprocess
 import threading
-from typing import BinaryIO, Literal, Self, cast
+from typing import BinaryIO, Literal, cast
 
 import numpy as np
 import soundfile as sf
+from typing_extensions import Self
 
 logger = logging.getLogger(__name__)
 
@@ -131,7 +134,7 @@ class Audio:
         return self
 
     @classmethod
-    def concatenate(cls, audios: list["Audio"]) -> "Audio":
+    def concatenate(cls, audios: list[Audio]) -> Audio:
         if not audios:
             raise ValueError("No audio segments to concatenate")
         sample_rate = audios[0].sample_rate

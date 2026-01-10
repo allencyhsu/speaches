@@ -1,7 +1,9 @@
+from __future__ import annotations
+
 import base64
 from io import BytesIO
 import logging
-from typing import Literal
+from typing import Literal, TypeAlias
 
 import openai
 from openai.types.beta.realtime.error_event import Error
@@ -40,7 +42,7 @@ empty_input_audio_buffer_commit_error = Error(
     message="Error committing input audio buffer: the buffer is empty.",
 )
 
-type SpeechTimestamp = dict[Literal["start", "end"], int]
+SpeechTimestamp: TypeAlias = dict[Literal["start", "end"], int]
 
 
 def vad_detection_flow(

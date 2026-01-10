@@ -1,12 +1,16 @@
 # https://docs.astral.sh/ruff/configuration/
 
 line-length = 120
-target-version = "py312"
+target-version = "py310"
 
 [lint]
 select = ["ALL"]
 ignore = [
     "FIX",
+    "UP040", # type alias uses TypeAlias instead of type keyword (Python 3.12+)
+    "TC001", # move application import into type-checking block
+    "TC002", # move third-party import into type-checking block
+    "TC003", # move standard library import into type-checking block
     "TD", # disable todo warnings
     "ERA",  # allow commented out code
     "ANN002", # missing args type annotation

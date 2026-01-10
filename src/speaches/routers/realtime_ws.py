@@ -1,5 +1,8 @@
+from __future__ import annotations
+
 import asyncio
 import logging
+import sys
 
 from fastapi import (
     APIRouter,
@@ -8,6 +11,11 @@ from fastapi import (
     status,
 )
 from openai import AsyncOpenAI
+
+if sys.version_info >= (3, 11):
+    from asyncio import TaskGroup
+else:
+    from taskgroup import TaskGroup
 
 from speaches.dependencies import (
     ConfigDependency,
@@ -40,7 +48,7 @@ event_router.include_router(session_event_router)
 
 async def event_listener(ctx: SessionContext) -> None:
     try:
-        async with asyncio.TaskGroup() as tg:
+        async with TaskGroup() as tg:
             async for event in ctx.pubsub.poll():
                 # logger.debug(f"Received event: {event.type}")
 
@@ -98,7 +106,7 @@ async def realtime(
         session=create_session_object_configuration(model, intent, language, transcription_model),
     )
     message_manager = WsServerMessageManager(ctx.pubsub)
-    async with asyncio.TaskGroup() as tg:
+    async with TaskGroup() as tg:
         event_listener_task = tg.create_task(event_listener(ctx), name="event_listener")
         async with asyncio.timeout(OPENAI_REALTIME_SESSION_DURATION_SECONDS):
             mm_task = asyncio.create_task(message_manager.run(ws))

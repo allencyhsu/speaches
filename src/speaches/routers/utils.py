@@ -1,13 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from collections.abc import Iterable
-
-    import huggingface_hub
-
-    from speaches.executors.shared.executor import Executor
+from typing import TYPE_CHECKING, TypeVar
 
 from fastapi import HTTPException
 from huggingface_hub.utils._cache_manager import _scan_cached_repo
@@ -17,6 +10,15 @@ from speaches.hf_utils import (
     get_model_card_data_from_cached_repo_info,
     get_model_repo_path,
 )
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+
+    import huggingface_hub
+
+    from speaches.executors.shared.executor import Executor
+
+T = TypeVar("T", bound="Executor")
 
 
 def get_model_card_data_or_raise(model_id: str) -> huggingface_hub.ModelCardData:
@@ -36,7 +38,7 @@ def get_model_card_data_or_raise(model_id: str) -> huggingface_hub.ModelCardData
     return model_card_data
 
 
-def find_executor_for_model_or_raise[T: Executor](
+def find_executor_for_model_or_raise(
     model_id: str, model_card_data: huggingface_hub.ModelCardData, executors: Iterable[T]
 ) -> T:
     for executor in executors:

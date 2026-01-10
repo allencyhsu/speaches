@@ -3,7 +3,7 @@ from __future__ import annotations
 import asyncio
 from contextlib import contextmanager
 import logging
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, TypeVar
 
 import openai
 from openai.types.beta.realtime.error_event import Error
@@ -55,6 +55,9 @@ if TYPE_CHECKING:
     from speaches.realtime.conversation_event_router import Conversation
     from speaches.realtime.pubsub import EventPubSub
 
+OutputItemT = TypeVar("OutputItemT", bound="ServerConversationItem")
+ContentT = TypeVar("ContentT", bound="ConversationItemContentText | ConversationItemContentAudio")
+
 logger = logging.getLogger(__name__)
 
 event_router = EventRouter()
@@ -98,7 +101,7 @@ class ResponseHandler:
         self.task: asyncio.Task[None] | None = None
 
     @contextmanager
-    def add_output_item[T: ServerConversationItem](self, item: T) -> Generator[T]:
+    def add_output_item(self, item: OutputItemT) -> Generator[OutputItemT]:
         self.response.output.append(item)
         self.pubsub.publish_nowait(ResponseOutputItemAddedEvent(response_id=self.id, item=item))
         yield item
@@ -109,9 +112,7 @@ class ResponseHandler:
         self.pubsub.publish_nowait(ResponseDoneEvent(response=self.response))
 
     @contextmanager
-    def add_item_content[T: ConversationItemContentText | ConversationItemContentAudio](
-        self, item: ConversationItemMessage, content: T
-    ) -> Generator[T]:
+    def add_item_content(self, item: ConversationItemMessage, content: ContentT) -> Generator[ContentT]:
         item.content.append(content)
         self.pubsub.publish_nowait(
             ResponseContentPartAddedEvent(response_id=self.id, item_id=item.id, part=content.to_part())

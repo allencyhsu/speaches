@@ -1,8 +1,10 @@
+from __future__ import annotations
+
 import base64
 from pathlib import Path
-from typing import Self
 
 from openai import AsyncOpenAI
+from typing_extensions import Self
 from openai.types.chat import (
     ChatCompletion,
     ChatCompletionAudioParam,

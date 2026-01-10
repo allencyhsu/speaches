@@ -1,5 +1,7 @@
+from __future__ import annotations
+
 from collections.abc import Generator
-from typing import Protocol
+from typing import Protocol, TypeAlias
 
 import numpy as np
 import openai.types.audio
@@ -19,7 +21,7 @@ class SpeakerEmbeddingRequest(BaseModel):
     model_config = ConfigDict(arbitrary_types_allowed=True)
 
 
-type SpeakerEmbeddingResponse = np.typing.NDArray[np.float32]
+SpeakerEmbeddingResponse: TypeAlias = np.typing.NDArray[np.float32]
 
 
 class SpeakerEmbeddingHandler(Protocol):

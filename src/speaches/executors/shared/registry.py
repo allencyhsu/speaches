@@ -1,11 +1,7 @@
 from __future__ import annotations
 
+import sys
 from typing import TYPE_CHECKING
-
-from speaches.executors.pyannote_speaker_segmentation import (
-    PyannoteSpeakerSegmentationModelManager,
-    pyannote_speaker_segmentation_model_registry,
-)
 
 if TYPE_CHECKING:
     from speaches.config import Config
@@ -15,11 +11,22 @@ from speaches.executors.parakeet import ParakeetModelManager, parakeet_model_reg
 from speaches.executors.piper import PiperModelManager, piper_model_registry
 from speaches.executors.shared.executor import Executor
 from speaches.executors.silero_vad_v5 import SileroVADModelManager, silero_vad_model_registry
-from speaches.executors.wespeaker_speaker_embedding import (
-    WespeakerSpeakerEmbeddingModelManager,
-    wespeaker_speaker_embedding_model_registry,
-)
 from speaches.executors.whisper import WhisperModelManager, whisper_model_registry
+
+# onnx_diarization requires Python 3.12+
+if sys.version_info >= (3, 12):
+    from speaches.executors.pyannote_speaker_segmentation import (
+        PyannoteSpeakerSegmentationModelManager,
+        pyannote_speaker_segmentation_model_registry,
+    )
+    from speaches.executors.wespeaker_speaker_embedding import (
+        WespeakerSpeakerEmbeddingModelManager,
+        wespeaker_speaker_embedding_model_registry,
+    )
+
+    HAS_DIARIZATION = True
+else:
+    HAS_DIARIZATION = False
 
 
 class ExecutorRegistry:
@@ -48,24 +55,31 @@ class ExecutorRegistry:
             model_registry=kokoro_model_registry,
             task="text-to-speech",
         )
-        self._wespeaker_speaker_embedding_executor = Executor(
-            name="wespeaker-speaker-embedding",
-            model_manager=WespeakerSpeakerEmbeddingModelManager(0, config.unstable_ort_opts),  # HACK: hardcoded ttl
-            model_registry=wespeaker_speaker_embedding_model_registry,
-            task="speaker-embedding",
-        )
-        self._pyannote_speaker_segmentation_executor = Executor(
-            name="pyannote-speaker-segmentation",
-            model_manager=PyannoteSpeakerSegmentationModelManager(0, config.unstable_ort_opts),  # HACK: hardcoded ttl
-            model_registry=pyannote_speaker_segmentation_model_registry,
-            task="voice-activity-detection",
-        )
         self._vad_executor = Executor(
             name="vad",
             model_manager=SileroVADModelManager(config.vad_model_ttl, config.unstable_ort_opts),
             model_registry=silero_vad_model_registry,
             task="voice-activity-detection",
         )
+
+        # onnx_diarization requires Python 3.12+
+        self._wespeaker_speaker_embedding_executor = None
+        self._pyannote_speaker_segmentation_executor = None
+        if HAS_DIARIZATION:
+            self._wespeaker_speaker_embedding_executor = Executor(
+                name="wespeaker-speaker-embedding",
+                model_manager=WespeakerSpeakerEmbeddingModelManager(0, config.unstable_ort_opts),  # HACK: hardcoded ttl
+                model_registry=wespeaker_speaker_embedding_model_registry,
+                task="speaker-embedding",
+            )
+            self._pyannote_speaker_segmentation_executor = Executor(
+                name="pyannote-speaker-segmentation",
+                model_manager=PyannoteSpeakerSegmentationModelManager(
+                    0, config.unstable_ort_opts
+                ),  # HACK: hardcoded ttl
+                model_registry=pyannote_speaker_segmentation_model_registry,
+                task="voice-activity-detection",
+            )
 
     @property
     def transcription(self):  # noqa: ANN201
@@ -81,10 +95,14 @@ class ExecutorRegistry:
 
     @property
     def speaker_embedding(self):  # noqa: ANN201
+        if self._wespeaker_speaker_embedding_executor is None:
+            return ()
         return (self._wespeaker_speaker_embedding_executor,)
 
     @property
     def speaker_segmentation(self):  # noqa: ANN201
+        if self._pyannote_speaker_segmentation_executor is None:
+            return ()
         return (self._pyannote_speaker_segmentation_executor,)
 
     @property
@@ -92,15 +110,18 @@ class ExecutorRegistry:
         return self._vad_executor
 
     def all_executors(self):  # noqa: ANN201
-        return (
+        executors = [
             self._whisper_executor,
             self._parakeet_executor,
             self._piper_executor,
             self._kokoro_executor,
-            self._wespeaker_speaker_embedding_executor,
-            self._pyannote_speaker_segmentation_executor,
             self._vad_executor,
-        )
+        ]
+        if self._wespeaker_speaker_embedding_executor is not None:
+            executors.append(self._wespeaker_speaker_embedding_executor)
+        if self._pyannote_speaker_segmentation_executor is not None:
+            executors.append(self._pyannote_speaker_segmentation_executor)
+        return tuple(executors)
 
     def download_model_by_id(self, model_id: str) -> bool:
         for executor in self.all_executors():

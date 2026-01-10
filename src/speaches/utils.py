@@ -1,15 +1,19 @@
+from __future__ import annotations
+
 import asyncio
 import base64
 from collections.abc import AsyncGenerator, Generator
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 import io
 import logging
 import os
-from typing import Any
+from typing import Any, TypeVar
 import uuid
 
 import numpy as np
 import soundfile as sf
+
+T = TypeVar("T")
 
 logger = logging.getLogger(__name__)
 
@@ -44,10 +48,10 @@ class APIProxyError(Exception):
         self.status_code = status_code
         self.debug = debug
         self.error_id = error_id or uuid.uuid4().hex
-        self.timestamp = timestamp or datetime.now(UTC).isoformat()
+        self.timestamp = timestamp or datetime.now(timezone.utc).isoformat()
 
 
-def format_api_proxy_error(exc: "APIProxyError", context: str = "") -> str:
+def format_api_proxy_error(exc: APIProxyError, context: str = "") -> str:
     debug_mode = os.environ.get("SPEACHES_LOG_LEVEL", "").lower() == "debug"
     user_message = f"An error occurred: {exc.message} (Error ID: {exc.error_id}). Please try again or contact support."
     suggestions = exc.suggestions or [
@@ -63,7 +67,7 @@ def format_api_proxy_error(exc: "APIProxyError", context: str = "") -> str:
     return f"[ERROR] {user_message}\nSuggestions: {', '.join(suggestions)}" + (f"\n{debug_info}" if debug_info else "")
 
 
-def async_to_sync_generator[T](async_gen: AsyncGenerator[T]) -> Generator[T]:
+def async_to_sync_generator(async_gen: AsyncGenerator[T]) -> Generator[T]:
     try:
         # Try to get the current event loop
         loop = asyncio.get_running_loop()
@@ -89,7 +93,7 @@ def async_to_sync_generator[T](async_gen: AsyncGenerator[T]) -> Generator[T]:
                         future = executor.submit(asyncio.run, async_gen.__anext__())
                         item = future.result()
                 yield item
-            except StopAsyncIteration:
+            except StopAsyncIteration:  # noqa: PERF203
                 break
     finally:
         # Clean up the async generator

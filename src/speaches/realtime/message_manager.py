@@ -1,14 +1,21 @@
+from __future__ import annotations
+
 import abc
-import asyncio
 import json
 import logging
 from pathlib import Path
+import sys
 from typing import Any
 
 import fastapi
 import httpx_ws
 from openai.types.beta.realtime.error_event import Error
 from pydantic import ValidationError
+
+if sys.version_info >= (3, 11):
+    from asyncio import TaskGroup
+else:
+    from taskgroup import TaskGroup
 
 from speaches.realtime.pubsub import EventPubSub
 from speaches.realtime.utils import task_done_callback
@@ -47,7 +54,7 @@ class BaseMessageManager(abc.ABC):
             self.event_pubsub.subscribers.remove(q)
 
     async def run(self, ws: Any) -> None:
-        async with asyncio.TaskGroup() as tg:
+        async with TaskGroup() as tg:
             receiver_task = tg.create_task(self.receiver(ws), name="receiver")
             sender_task = tg.create_task(self.sender(ws), name="sender")
 

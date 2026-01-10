@@ -1,13 +1,16 @@
+from __future__ import annotations
+
 import base64
 from collections.abc import AsyncGenerator
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from io import BytesIO
 import logging
 import time
-from typing import Annotated, Self
+from typing import Annotated
 from uuid import uuid4
 
 import aiostream
+from typing_extensions import Self
 from cachetools import TTLCache
 from fastapi import APIRouter, Body, Response
 from fastapi.responses import StreamingResponse
@@ -117,7 +120,7 @@ async def transform_choice(speech_client: AsyncSpeech, choice: Choice, body: Com
         id=audio_id,
         data=base64.b64encode(audio_bytes).decode("utf-8"),
         transcript=choice.message.content,
-        expires_at=int((datetime.now(UTC) + timedelta(seconds=AUDIO_TRANSCRIPTION_TTL_SECONDS)).timestamp()),
+        expires_at=int((datetime.now(timezone.utc) + timedelta(seconds=AUDIO_TRANSCRIPTION_TTL_SECONDS)).timestamp()),
     )
     choice.message.content = None
     return choice
@@ -138,7 +141,9 @@ class AudioChatStream:
         self.sentence_chunker = sentence_chunker  # NOTE: this should be for every choice is I want to support n > 1
         self.body = body
         self.audio_id = generate_audio_id()
-        self.expires_at = int((datetime.now(UTC) + timedelta(seconds=AUDIO_TRANSCRIPTION_TTL_SECONDS)).timestamp())
+        self.expires_at = int(
+            (datetime.now(timezone.utc) + timedelta(seconds=AUDIO_TRANSCRIPTION_TTL_SECONDS)).timestamp()
+        )
         self.chat_completion_id: str
         self.created: int
 
@@ -293,7 +298,7 @@ async def handle_completions(
             "openai_error_message": getattr(getattr(e, "error", None), "message", None),
             "openai_request_id": getattr(getattr(e, "response", None), "headers", {}).get("x-request-id", None),
             "endpoint": getattr(chat_completion_client, "endpoint", None),
-            "timestamp": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
+            "timestamp": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
             "exception_type": type(e).__name__,
         }
         logger.exception(
@@ -323,7 +328,7 @@ async def handle_completions(
         error_info = {
             "exception_type": type(e).__name__,
             "exception_message": str(e),
-            "timestamp": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
+            "timestamp": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
         }
         logger.exception(f"Speaches unexpected error: {error_message} | exception_type={error_info['exception_type']}")
         raise APIProxyError(

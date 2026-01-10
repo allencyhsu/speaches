@@ -1,11 +1,18 @@
+from __future__ import annotations
+
+from typing import Generic, TypeVar
+
 from huggingface_hub import ModelCardData
 from pydantic import BaseModel
 
 from speaches.api_types import ModelTask
 from speaches.model_registry import ModelRegistry
 
+ManagerT = TypeVar("ManagerT")
+RegistryT = TypeVar("RegistryT", bound=ModelRegistry)
 
-class Executor[ManagerT, RegistryT: ModelRegistry](BaseModel):
+
+class Executor(BaseModel, Generic[ManagerT, RegistryT]):
     name: str
     model_manager: ManagerT
     model_registry: RegistryT

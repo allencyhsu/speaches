@@ -1,12 +1,18 @@
+from __future__ import annotations
+
 from collections.abc import Generator
+from typing import Generic, TypeVar
 
 from speaches.api_types import Model
 from speaches.hf_utils import (
     HfModelFilter,
 )
 
+ModelT = TypeVar("ModelT", bound=Model)
+ModelFilesT = TypeVar("ModelFilesT")
 
-class ModelRegistry[ModelT: Model, ModelFilesT]:
+
+class ModelRegistry(Generic[ModelT, ModelFilesT]):
     def __init__(self, hf_model_filter: HfModelFilter) -> None:
         self.hf_model_filter = hf_model_filter
 
